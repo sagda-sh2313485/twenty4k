@@ -6,3 +6,12 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+// A person with a Twenty4K account
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique // stored lowercase
+  email        String   @unique // stored lowercase
+  passwordHash String // bcrypt hash, never the real password
+  createdAt    DateTime @default(now())
+}
