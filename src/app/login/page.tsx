@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import Link from "next/link";
 import { login, register } from "./actions";
 
 type Mode = "login" | "register";
@@ -43,6 +44,10 @@ export default function LoginPage() {
 
           {/* key= resets the form and its error when you switch tabs */}
           {mode === "login" ? <LoginForm key="login" /> : <RegisterForm key="register" />}
+
+          <Link href="/credits" className="mt-8 block text-center text-xs text-plum/50 hover:text-plum">
+            credits
+          </Link>
         </div>
       </section>
     </main>

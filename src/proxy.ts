@@ -3,7 +3,7 @@
 export { auth as proxy } from "@/auth";
 
 export const config = {
-  // Protect everything except the login page, Auth.js's own routes,
-  // and Next.js's static files.
-  matcher: ["/((?!login|api/auth|_next/static|_next/image|favicon.ico).*)"],
+  // Protect everything except the login and credits pages, Auth.js's own routes,
+  // Next.js's static files, and images in /public (like the TMDB logo).
+  matcher: ["/((?!login|credits|api/auth|_next/static|_next/image|favicon.ico|.*\\.svg$).*)"],
 };

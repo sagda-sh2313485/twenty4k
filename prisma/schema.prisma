@@ -14,4 +14,60 @@ model User {
   email        String   @unique // stored lowercase
   passwordHash String // bcrypt hash, never the real password
   createdAt    DateTime @default(now())
+
+  watchlist WatchlistItem[]
+  playlists Playlist[]
+}
+
+// A small snapshot of a TMDb movie, shared by everyone who adds it.
+// Only the fields we show in lists; full details are fetched live from TMDb.
+model Movie {
+  id          Int      @id // the TMDb movie id
+  title       String
+  releaseYear Int?
+  posterPath  String? // e.g. "/39wmItIWsg5sZMyRUHLkWBcuVCM.jpg"
+  refreshedAt DateTime @default(now()) // re-fetched from TMDb when older than 30 days
+
+  watchlistItems WatchlistItem[]
+}
+
+// One movie on one user's watchlist
+model WatchlistItem {
+  id      String   @id @default(cuid())
+  userId  String
+  movieId Int
+  watched Boolean  @default(false)
+  addedAt DateTime @default(now())
+
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie     Movie          @relation(fields: [movieId], references: [id])
+  playlists PlaylistItem[]
+
+  @@unique([userId, movieId]) // a movie can only be on your watchlist once
+  @@index([userId, addedAt])
+}
+
+// A user's own named group of watchlist movies, e.g. "cozy weekend picks"
+model Playlist {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  createdAt DateTime @default(now())
+
+  user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items PlaylistItem[]
+
+  @@unique([userId, name]) // no two playlists with the same name
+}
+
+// Which watchlist movies are in which playlist
+model PlaylistItem {
+  playlistId      String
+  watchlistItemId String
+  addedAt         DateTime @default(now())
+
+  playlist      Playlist      @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  watchlistItem WatchlistItem @relation(fields: [watchlistItemId], references: [id], onDelete: Cascade)
+
+  @@id([playlistId, watchlistItemId])
 }
