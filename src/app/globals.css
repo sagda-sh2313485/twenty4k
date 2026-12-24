@@ -1,26 +1,154 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* ============================================================
+   Twenty4K design system: velvet pastel + Y2K gloss
+   Tailwind v4: theme tokens live here, no tailwind.config.js
+   ============================================================ */
 
+/* Fonts come from next/font in layout.tsx as CSS variables.
+   "inline" makes the utilities resolve those variables correctly. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-baloo), ui-rounded, system-ui, sans-serif;
+  --font-body: var(--font-quicksand), ui-rounded, system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@theme {
+  /* Colors: use as bg-plum, text-emerald, border-gold, text-plum/60 ... */
+  --color-plum: #3b2a5c;
+  --color-plum-light: #7f77dd;
+  --color-plum-lighter: #a8a2ec;
+
+  --color-lilac: #ece4fb;
+  --color-lilac-soft: #f3edfd;
+
+  --color-mint: #dcf0e9;
+  --color-mint-soft: #e4f3ee;
+  --color-mint-dark: #cdeee5;
+
+  --color-emerald: #1d6b4f;
+  --color-emerald-light: #3a9a76;
+  --color-emerald-soft: #eafaf3;
+
+  --color-gold: #caa23a;
+  --color-gold-light: #e8cd7a;
+  --color-gold-ink: #412402;
+
+  --color-berry: #993556;
+  --color-berry-light: #e093b1;
+
+  --color-ocean: #185fa5;
+  --color-ocean-light: #85b7eb;
+
+  /* Generous rounding for the bubbly look */
+  --radius-xl: 14px;
+  --radius-2xl: 20px;
+
+  /* Glossy inner rim on gradient tiles and buttons */
+  --shadow-glossy: inset 0 0 0 1px rgb(255 255 255 / 0.3);
+  --shadow-glossy-btn: inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+
+/* ---------- Gradient backgrounds (v4 has no theme namespace for these) ---------- */
+
+/* Surfaces */
+@utility bg-velvet-bg {
+  background-image: linear-gradient(160deg, var(--color-lilac-soft), var(--color-mint-soft));
+}
+@utility bg-canvas-bg {
+  background-image: linear-gradient(160deg, #faf8ff, #f4fbf8);
+}
+@utility bg-nav-bg {
+  background-image: linear-gradient(160deg, var(--color-lilac), var(--color-mint));
+}
+
+/* Poster / avatar tiles: rotate through these so neighbours don't repeat */
+@utility bg-plum-gradient {
+  background-image: linear-gradient(150deg, var(--color-plum), var(--color-plum-light) 60%, var(--color-gold));
+}
+@utility bg-berry-gradient {
+  background-image: linear-gradient(150deg, var(--color-berry), var(--color-berry-light) 60%, var(--color-gold));
+}
+@utility bg-emerald-tile-gradient {
+  background-image: linear-gradient(150deg, #0f6e56, #5dcaa5 60%, var(--color-gold));
+}
+@utility bg-ocean-gradient {
+  background-image: linear-gradient(150deg, var(--color-ocean), var(--color-ocean-light) 60%, var(--color-gold));
+}
+
+/* Buttons */
+@utility bg-emerald-btn {
+  background-image: linear-gradient(145deg, var(--color-emerald), var(--color-emerald-light));
+}
+@utility bg-gold-btn {
+  background-image: linear-gradient(145deg, var(--color-gold), var(--color-gold-light));
+}
+@utility bg-plum-btn {
+  background-image: linear-gradient(145deg, var(--color-plum-light), var(--color-plum-lighter));
+}
+
+/* ---------- Components ---------- */
+
+@utility btn-pill {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2 font-body text-sm font-medium whitespace-nowrap transition hover:brightness-110 active:scale-[0.98] disabled:opacity-50;
+}
+@utility btn-pill-primary {
+  @apply btn-pill bg-emerald-btn text-emerald-soft shadow-glossy-btn;
+}
+@utility btn-pill-accent {
+  @apply btn-pill bg-plum-btn text-white shadow-glossy-btn;
+}
+
+/* Filter and tab pills */
+@utility pill-tab {
+  @apply rounded-full border border-plum/10 bg-white px-3.5 py-1.5 font-body text-xs text-plum/60;
+}
+@utility pill-tab-active {
+  @apply rounded-full bg-plum px-3.5 py-1.5 font-body text-xs text-lilac;
+}
+
+/* White panel for event cards, list rows, forms */
+@utility card {
+  @apply rounded-2xl border border-plum/10 bg-white;
+}
+
+/* Gradient image placeholders: pair with a *-gradient utility */
+@utility poster-tile {
+  @apply relative aspect-[2/3] rounded-xl shadow-glossy;
+}
+@utility avatar-circle {
+  @apply rounded-full shadow-glossy;
+}
+
+/* Watched check (top-left, emerald) and playlist bookmark (bottom-right, gold) */
+@utility badge-circle {
+  @apply flex size-[22px] items-center justify-center rounded-full;
+}
+
+/* Sidebar nav */
+@utility nav-item {
+  @apply flex items-center gap-2.5 rounded-xl px-3 py-2 font-body text-sm text-plum;
+}
+@utility nav-item-active {
+  @apply nav-item bg-plum text-lilac;
+}
+
+/* ---------- Base ---------- */
+
+@layer base {
+  body {
+    @apply min-h-screen bg-canvas-bg font-body text-plum antialiased;
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display text-plum;
+  }
+
+  /* Visible keyboard focus everywhere */
+  :focus-visible {
+    outline: 2px solid var(--color-plum-light);
+    outline-offset: 2px;
+  }
 }
