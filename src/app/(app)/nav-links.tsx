@@ -4,10 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bookmark, House, Users } from "lucide-react";
 
-const LINKS = [
+const LINKS: { href: string; label: string; icon: typeof House; soon?: boolean }[] = [
   { href: "/", label: "dashboard", icon: House },
   { href: "/watchlist", label: "watchlist", icon: Bookmark },
-  { href: "/groups", label: "groups", icon: Users, soon: true }, // Phase 3
+  { href: "/groups", label: "groups", icon: Users },
 ];
 
 export function NavLinks() {

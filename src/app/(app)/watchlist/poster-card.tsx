@@ -3,6 +3,7 @@
 import { useOptimistic, useState, useTransition } from "react";
 import Image from "next/image";
 import { Check, X } from "lucide-react";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { fallbackGradient, posterUrl } from "@/lib/posters";
 import { removeFromWatchlist, setWatched } from "./actions";
 import { PlaylistMenu } from "./playlist-menu";
@@ -26,6 +27,7 @@ export function PosterCard({
 }) {
   const [watched, setOptimisticWatched] = useOptimistic(item.watched);
   const [removing, setRemoving] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
@@ -40,16 +42,15 @@ export function PosterCard({
   }
 
   function remove() {
-    const ok = window.confirm(
-      `Remove "${item.title}" from your watchlist? It will also leave any playlists it's in.`,
-    );
-    if (!ok) return;
     setRemoving(true);
+    setError(null);
     startTransition(async () => {
       const res = await removeFromWatchlist(item.id);
       if (res.error) {
         setError(res.error);
         setRemoving(false);
+      } else {
+        setConfirmRemove(false);
       }
     });
   }
@@ -98,7 +99,7 @@ export function PosterCard({
         {/* Remove: top-right, shows on hover (always on touch screens) */}
         <button
           type="button"
-          onClick={remove}
+          onClick={() => setConfirmRemove(true)}
           disabled={removing}
           aria-label={`Remove ${item.title} from your watchlist`}
           className="badge-circle absolute top-1.5 right-1.5 bg-white/80 text-plum/60 opacity-0 transition group-hover:opacity-100 hover:text-berry focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
@@ -121,11 +122,26 @@ export function PosterCard({
         {item.title}
       </p>
       <p className="text-[11px] text-plum/50">{item.releaseYear ?? ""}</p>
-      {error && (
+      {error && !confirmRemove && (
         <p className="text-[11px] text-berry" role="alert">
           {error}
         </p>
       )}
+
+      <ConfirmDialog
+        open={confirmRemove}
+        title="remove from watchlist?"
+        message={`"${item.title}" will also leave any playlists it's in.`}
+        confirmLabel="remove"
+        danger
+        pending={removing}
+        error={error}
+        onConfirm={remove}
+        onCancel={() => {
+          setConfirmRemove(false);
+          setError(null);
+        }}
+      />
     </div>
   );
 }

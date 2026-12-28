@@ -5,6 +5,7 @@ import { AuthError } from "next-auth";
 import { signIn } from "@/auth";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 import { registerSchema } from "@/lib/validation";
 
 // What the forms get back after a failed attempt.
@@ -18,12 +19,13 @@ export type FormState =
 
 export async function login(_prev: FormState, formData: FormData): Promise<FormState> {
   const identifier = String(formData.get("identifier") ?? "");
+  const redirectTo = safeRedirectPath(formData.get("callbackUrl"));
 
   try {
     await signIn("credentials", {
       identifier,
       password: formData.get("password"),
-      redirectTo: "/",
+      redirectTo,
     });
   } catch (error) {
     // Wrong password, unknown user, empty fields...
@@ -79,7 +81,11 @@ export async function register(_prev: FormState, formData: FormData): Promise<Fo
 
   // Log them straight in after signing up
   try {
-    await signIn("credentials", { identifier: email, password, redirectTo: "/" });
+    await signIn("credentials", {
+      identifier: email,
+      password,
+      redirectTo: safeRedirectPath(formData.get("callbackUrl")),
+    });
   } catch (error) {
     if (error instanceof AuthError) {
       return { error: "Account created, but logging in failed. Try logging in." };
