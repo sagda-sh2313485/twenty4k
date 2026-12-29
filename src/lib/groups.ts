@@ -25,4 +25,6 @@ export const can = {
   resetInvite: (role: GroupRole) => role === "OWNER",
   deleteGroup: (role: GroupRole) => role === "OWNER",
   leave: (role: GroupRole) => role !== "OWNER", // the owner deletes the group instead
+  createEvents: (role: GroupRole) => role === "OWNER" || role === "ADMIN",
+  cancelEvents: (role: GroupRole) => role === "OWNER" || role === "ADMIN",
 };

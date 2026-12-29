@@ -27,7 +27,13 @@ function toMovie(raw: RawMovie): TmdbMovie {
   };
 }
 
-async function tmdbFetch<T>(path: string, params: Record<string, string> = {}): Promise<T> {
+export class TmdbNotFoundError extends Error {}
+
+async function tmdbFetch<T>(
+  path: string,
+  params: Record<string, string> = {},
+  cacheSeconds = 0, // 0 = always fresh
+): Promise<T> {
   const token = process.env.TMDB_READ_ACCESS_TOKEN;
   if (!token) throw new Error("TMDB_READ_ACCESS_TOKEN is missing from .env.local");
 
@@ -36,8 +42,9 @@ async function tmdbFetch<T>(path: string, params: Record<string, string> = {}): 
 
   const res = await fetch(url, {
     headers: { Authorization: `Bearer ${token}`, accept: "application/json" },
-    cache: "no-store",
+    ...(cacheSeconds > 0 ? { next: { revalidate: cacheSeconds } } : { cache: "no-store" as const }),
   });
+  if (res.status === 404) throw new TmdbNotFoundError(`TMDb has no ${path}`);
   if (!res.ok) throw new Error(`TMDb request failed with status ${res.status}`);
   return (await res.json()) as T;
 }
@@ -54,4 +61,43 @@ export async function searchMovies(query: string): Promise<TmdbMovie[]> {
 
 export async function getMovie(id: number): Promise<TmdbMovie> {
   return toMovie(await tmdbFetch<RawMovie>(`/movie/${id}`, { language: "en-US" }));
+}
+
+// Everything the movie details page shows. Fetched live (cached for a day),
+// never stored in our database.
+export type TmdbMovieDetails = TmdbMovie & {
+  overview: string;
+  tagline: string | null;
+  runtime: number | null; // minutes
+  genres: string[];
+  backdropPath: string | null;
+};
+
+type RawDetails = RawMovie & {
+  adult?: boolean;
+  overview?: string | null;
+  tagline?: string | null;
+  runtime?: number | null;
+  genres?: { id: number; name: string }[];
+  backdrop_path?: string | null;
+};
+
+// Returns null if TMDb doesn't have it (or it's an adult title, which we never show)
+export async function getMovieDetails(id: number): Promise<TmdbMovieDetails | null> {
+  let raw: RawDetails;
+  try {
+    raw = await tmdbFetch<RawDetails>(`/movie/${id}`, { language: "en-US" }, 60 * 60 * 24);
+  } catch (error) {
+    if (error instanceof TmdbNotFoundError) return null;
+    throw error;
+  }
+  if (raw.adult) return null;
+  return {
+    ...toMovie(raw),
+    overview: raw.overview ?? "",
+    tagline: raw.tagline || null,
+    runtime: raw.runtime || null,
+    genres: (raw.genres ?? []).map((g) => g.name),
+    backdropPath: raw.backdrop_path ?? null,
+  };
 }

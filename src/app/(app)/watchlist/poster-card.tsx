@@ -2,6 +2,7 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { Check, X } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { fallbackGradient, posterUrl } from "@/lib/posters";
@@ -61,9 +62,11 @@ export function PosterCard({
     <div className={`group transition-opacity ${removing ? "opacity-40" : ""}`}>
       {/* Outer box holds the badges and the playlist menu, so the menu isn't clipped */}
       <div className="relative aspect-[2/3]">
-        {/* Inner box clips only the image to the rounded corners */}
-        <div
-          className={`absolute inset-0 overflow-hidden rounded-xl shadow-glossy ${
+        {/* Inner box clips only the image to the rounded corners. Clicking it opens the movie. */}
+        <Link
+          href={`/movies/${item.movieId}`}
+          aria-label={`Open ${item.title}`}
+          className={`absolute inset-0 overflow-hidden rounded-xl shadow-glossy transition hover:brightness-105 ${
             src ? "bg-lilac" : fallbackGradient(item.movieId)
           }`}
         >
@@ -81,7 +84,7 @@ export function PosterCard({
               {item.title}
             </span>
           )}
-        </div>
+        </Link>
 
         {/* Watched: top-left */}
         <button
@@ -118,9 +121,9 @@ export function PosterCard({
         </div>
       </div>
 
-      <p className="mt-1.5 truncate text-xs font-medium" title={item.title}>
+      <Link href={`/movies/${item.movieId}`} className="mt-1.5 block truncate text-xs font-medium hover:underline" title={item.title}>
         {item.title}
-      </p>
+      </Link>
       <p className="text-[11px] text-plum/50">{item.releaseYear ?? ""}</p>
       {error && !confirmRemove && (
         <p className="text-[11px] text-berry" role="alert">

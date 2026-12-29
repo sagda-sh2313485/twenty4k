@@ -1,14 +1,15 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays } from "lucide-react";
 import { Avatar } from "@/components/avatar";
+import { getUpcomingEvents } from "@/lib/events";
 import { can, getActiveMembership } from "@/lib/groups";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 import { DangerZone } from "./danger-zone";
 import { InviteBox } from "./invite-box";
 import { MemberActions } from "./member-actions";
+import { MovieNights } from "./movie-nights";
 import { RequestActions } from "./request-actions";
 
 type Props = { params: Promise<{ groupId: string }> };
@@ -41,6 +42,19 @@ export default async function GroupPage({ params }: Props) {
 
   const active = group.members.filter((m) => m.status === "ACTIVE");
   const requests = group.members.filter((m) => m.status === "PENDING");
+  const myUsername = active.find((m) => m.userId === userId)?.user.username ?? "you";
+
+  const events = await getUpcomingEvents(groupId);
+
+  // Your watchlist, for picking a movie (only needed if you can plan nights)
+  const watchlist = can.createEvents(me.role)
+    ? await prisma.watchlistItem.findMany({
+        where: { userId },
+        include: { movie: true },
+        orderBy: { addedAt: "desc" },
+        take: 100,
+      })
+    : [];
 
   return (
     <div className="max-w-5xl">
@@ -57,15 +71,26 @@ export default async function GroupPage({ params }: Props) {
       <div className="flex flex-col gap-6 lg:flex-row">
         {/* Main column */}
         <div className="flex min-w-0 flex-1 flex-col gap-6">
-          <section className="card flex items-center gap-4 px-5 py-6">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-lilac text-plum">
-              <CalendarDays size={20} aria-hidden />
-            </span>
-            <div>
-              <p className="font-display font-bold">movie nights</p>
-              <p className="text-sm text-plum/60">the group calendar and RSVPs are coming next.</p>
-            </div>
-          </section>
+          <MovieNights
+            groupId={group.id}
+            currentUserId={userId}
+            currentUsername={myUsername}
+            canManage={can.createEvents(me.role)}
+            events={events.map((e) => ({
+              id: e.id,
+              startsAt: e.startsAt.toISOString(),
+              note: e.note,
+              createdBy: e.createdBy?.username ?? null,
+              movie: { id: e.movie.id, title: e.movie.title, releaseYear: e.movie.releaseYear, posterPath: e.movie.posterPath },
+              rsvps: e.rsvps.map((r) => ({ userId: r.userId, username: r.user.username, status: r.status })),
+            }))}
+            watchlist={watchlist.map((w) => ({
+              id: w.movie.id,
+              title: w.movie.title,
+              releaseYear: w.movie.releaseYear,
+              posterPath: w.movie.posterPath,
+            }))}
+          />
 
           {can.reviewRequests(me.role) && (
             <section>

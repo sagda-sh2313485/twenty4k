@@ -129,10 +129,12 @@ export async function removeMember(groupId: string, memberUserId: string): Promi
   const denied = await checkPermission(groupId, userId, can.removeMembers);
   if (denied) return { error: denied };
 
-  const { count } = await prisma.groupMember.deleteMany({
-    where: { groupId, userId: memberUserId, role: { not: "OWNER" } },
-  });
-  if (count === 0) return { error: "That member couldn't be removed." };
+  // Remove them and their RSVPs together, so "going" counts stay honest
+  const [removed] = await prisma.$transaction([
+    prisma.groupMember.deleteMany({ where: { groupId, userId: memberUserId, role: { not: "OWNER" } } }),
+    prisma.eventRsvp.deleteMany({ where: { userId: memberUserId, event: { groupId } } }),
+  ]);
+  if (removed.count === 0) return { error: "That member couldn't be removed." };
   refreshGroup(groupId);
   return {};
 }
@@ -169,7 +171,10 @@ export async function leaveGroup(groupId: string): Promise<ActionResult> {
     };
   }
 
-  await prisma.groupMember.deleteMany({ where: { groupId, userId, role: { not: "OWNER" } } });
+  await prisma.$transaction([
+    prisma.groupMember.deleteMany({ where: { groupId, userId, role: { not: "OWNER" } } }),
+    prisma.eventRsvp.deleteMany({ where: { userId, event: { groupId } } }),
+  ]);
   revalidatePath("/groups");
   redirect("/groups");
 }

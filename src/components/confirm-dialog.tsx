@@ -11,6 +11,7 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel,
+  cancelLabel = "cancel",
   danger = false,
   requireText, // if set, the person must type this exactly to enable the button
   pending = false,
@@ -22,6 +23,7 @@ export function ConfirmDialog({
   title: string;
   message: React.ReactNode;
   confirmLabel: string;
+  cancelLabel?: string;
   danger?: boolean;
   requireText?: string;
   pending?: boolean;
@@ -95,7 +97,7 @@ export function ConfirmDialog({
 
         <div className="mt-6 flex justify-end gap-2">
           <button type="button" onClick={cancel} disabled={pending} className="pill-tab px-4 py-2 text-sm">
-            cancel
+            {cancelLabel}
           </button>
           <button
             type="submit"

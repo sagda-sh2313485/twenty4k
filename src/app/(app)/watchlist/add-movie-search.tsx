@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { Check, LoaderCircle, Plus, Search } from "lucide-react";
 import { fallbackGradient, posterUrl } from "@/lib/posters";
 import type { TmdbMovie } from "@/lib/tmdb";
@@ -116,22 +117,28 @@ export function AddMovieSearch({ savedIds }: { savedIds: number[] }) {
                 const src = posterUrl(movie.posterPath, "w92");
                 return (
                   <li key={movie.id} className="flex items-center gap-3 border-b border-plum/5 px-3 py-2 last:border-0">
-                    {src ? (
-                      <Image
-                        src={src}
-                        alt=""
-                        width={36}
-                        height={54}
-                        unoptimized
-                        className="h-[54px] w-9 shrink-0 rounded-md object-cover"
-                      />
-                    ) : (
-                      <div className={`h-[54px] w-9 shrink-0 rounded-md ${fallbackGradient(movie.id)}`} />
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-display text-sm font-bold">{movie.title}</p>
-                      <p className="text-xs text-plum/50">{movie.releaseYear ?? "year unknown"}</p>
-                    </div>
+                    <Link
+                      href={`/movies/${movie.id}`}
+                      onClick={() => setOpen(false)}
+                      className="flex min-w-0 flex-1 items-center gap-3 rounded-lg hover:opacity-80"
+                    >
+                      {src ? (
+                        <Image
+                          src={src}
+                          alt=""
+                          width={36}
+                          height={54}
+                          unoptimized
+                          className="h-[54px] w-9 shrink-0 rounded-md object-cover"
+                        />
+                      ) : (
+                        <div className={`h-[54px] w-9 shrink-0 rounded-md ${fallbackGradient(movie.id)}`} />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-display text-sm font-bold">{movie.title}</p>
+                        <p className="text-xs text-plum/50">{movie.releaseYear ?? "year unknown"}</p>
+                      </div>
+                    </Link>
                     {isSaved ? (
                       <span className="flex items-center gap-1 text-xs text-emerald">
                         <Check size={14} aria-hidden /> on your list

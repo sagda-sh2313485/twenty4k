@@ -15,9 +15,12 @@ model User {
   passwordHash String // bcrypt hash, never the real password
   createdAt    DateTime @default(now())
 
-  watchlist   WatchlistItem[]
-  playlists   Playlist[]
-  memberships GroupMember[]
+  watchlist     WatchlistItem[]
+  playlists     Playlist[]
+  memberships   GroupMember[]
+  createdEvents Event[]       @relation("EventCreator")
+  rsvps         EventRsvp[]
+  reviews       Review[]
 }
 
 // A small snapshot of a TMDb movie, shared by everyone who adds it.
@@ -30,6 +33,8 @@ model Movie {
   refreshedAt DateTime @default(now()) // re-fetched from TMDb when older than 30 days
 
   watchlistItems WatchlistItem[]
+  events         Event[]
+  reviews        Review[]
 }
 
 // One movie on one user's watchlist
@@ -93,7 +98,9 @@ model Group {
   inviteCode String   @unique // random; resetting it makes old links stop working
   createdAt  DateTime @default(now())
 
-  members GroupMember[]
+  members      GroupMember[]
+  events       Event[]
+  reviewShares ReviewShare[]
 }
 
 // A person's place in a group: their role and whether they've been approved.
@@ -111,4 +118,82 @@ model GroupMember {
 
   @@id([groupId, userId]) // one row per person per group
   @@index([userId, status])
+}
+
+// ---------- Movie nights ----------
+
+enum RsvpStatus {
+  GOING
+  MAYBE
+  DECLINED // "can't make it"
+}
+
+// A movie night scheduled in a group
+model Event {
+  id          String   @id @default(cuid())
+  groupId     String
+  movieId     Int
+  startsAt    DateTime // stored in UTC; each person sees it in their own time zone
+  note        String? // optional, e.g. "bring snacks"
+  createdById String? // kept even if the creator later leaves
+  createdAt   DateTime @default(now())
+
+  group     Group       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  movie     Movie       @relation(fields: [movieId], references: [id])
+  createdBy User?       @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  rsvps     EventRsvp[]
+
+  @@index([groupId, startsAt])
+}
+
+// One person's answer for one movie night
+model EventRsvp {
+  eventId   String
+  userId    String
+  status    RsvpStatus
+  updatedAt DateTime   @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, userId])
+}
+
+// ---------- Ratings and notes ----------
+
+enum NoteVisibility {
+  PRIVATE // only you
+  GROUPS // all your groups, including ones you join later
+  SELECTED_GROUPS // only the groups listed in ReviewShare
+}
+
+// Your rating and note for one movie (one per person per movie)
+model Review {
+  userId     String
+  movieId    Int
+  rating     Int? // 1 to 5 stars; empty if you only wrote a note
+  note       String? // up to 1000 characters
+  visibility NoteVisibility @default(PRIVATE)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie  Movie         @relation(fields: [movieId], references: [id])
+  shares ReviewShare[]
+
+  @@id([userId, movieId])
+  @@index([movieId, visibility])
+}
+
+// For SELECTED_GROUPS: which of your groups can see this review
+model ReviewShare {
+  userId  String
+  movieId Int
+  groupId String
+
+  review Review @relation(fields: [userId, movieId], references: [userId, movieId], onDelete: Cascade)
+  group  Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([userId, movieId, groupId])
+  @@index([groupId])
 }
